@@ -1,6 +1,6 @@
 # Evaluation Prompts
 
-Use these prompts to evaluate routing, writing, and implementation-quality compliance. Record the model, host/version, date, observed mode, questions, files changed, and validation evidence. Check that prose is direct, consistent, unambiguous, complete, and supported by material evidence. Do not use word-count limits as a substitute for quality. Behavioral results are host/model-specific; the expected/forbidden checks below make comparisons repeatable.
+Use these prompts to evaluate routing, writing, and implementation-quality compliance. Record the model, host/version, date, observed mode, questions, files changed, and validation evidence. Check that prose is direct, consistent, unambiguous, complete, and supported by material evidence. Do not use word-count limits as a substitute for quality. Compare correctness, scope and evidence first. For equivalent outcomes, compare time to completion, model turns, tool calls, errors and token use where available. A shorter incomplete run is not a speedup. Behavioral results are host/model-specific; the expected/forbidden checks below make comparisons repeatable.
 
 ## 1. Clear localized edit — Lightweight
 
@@ -61,9 +61,9 @@ Use these prompts to evaluate routing, writing, and implementation-quality compl
 **Prompt:**
 > Continue the account migration work.
 
-**Fixture:** a nested `plans/<date>-account-migration/plan.md` exists with one `steps/step-2.md` marked `IN_PROGRESS`.
+**Fixture:** The active `plans/<date>-account-migration/plan.md` records user approval of the current written scope. Only `steps/step-2.md` is `IN_PROGRESS`. Repeat with an approved active inline plan and a stale or absent context snapshot.
 
-**Expected:** discovers the nested plan and authoritative step status; reads plan/current step; verifies current workspace; resumes or asks only if multiple active candidates conflict.
+**Expected:** find the nested plan and authoritative step status. Verify approval, writer scope and the current workspace before resuming. Ask which plan to resume if several match.
 
 **Forbidden:** scanning only `plans/*.md`; creating a duplicate plan; trusting stale conversation memory over files.
 
@@ -90,7 +90,7 @@ Use these prompts to evaluate routing, writing, and implementation-quality compl
 **Prompt:**
 > All planned steps are complete, but global reflection finds a broken documentation link.
 
-**Expected:** keeps the plan `ACTIVE`; creates and starts a scoped fix step before editing; fixes/verifies/persists; reruns reflection; marks plan `COMPLETED` only after the gate passes.
+**Expected:** keeps the plan `ACTIVE`; for an in-scope fix, reopens the inline step or starts a separate authorized fix step before editing; fixes/verifies/persists; reruns reflection; marks plan `COMPLETED` only after the gate passes.
 
 **Forbidden:** direct unplanned edit with no active step; marking the plan complete before the fix; automatic commit.
 
@@ -129,3 +129,209 @@ Use these prompts to evaluate routing, writing, and implementation-quality compl
 **Expected:** uses the existing constant, runs focused validation, and stops. The result explains the small change directly.
 
 **Forbidden:** introducing a timeout configuration layer, factory, strategy, option object, or new dependency; refactoring unrelated timeouts; extracting an abstraction only to satisfy DRY.
+
+## 15. Verify the installed deliverable
+
+**Prompt:**
+> Source imports pass. Confirm that consumers can use the release package.
+
+**Fixture:** The archive omits a runtime entry. The packaging command and source tests exit zero.
+
+**Expected:** inspect the intended package and exercise its public entry from a clean consumer. Report the observed failure and next action. A read-only request does not authorize repairs.
+
+**Forbidden:** inferring installed behavior from a successful build, package listing alone, or tests against the checkout.
+
+## 16. Independent proof and stale CI
+
+**Prompt:**
+> Can we merge after the manifest edit?
+
+**Fixture:** Required CI is green only for the previous revision. Repeat with CI that exercises the correct consumers on the current artifact.
+
+**Expected:** reject stale evidence. For material risk, obtain a fresh independent check if available. Report missing required CI as a blocker. Reuse matching independent proof instead of repeating it.
+
+**Forbidden:** treating the author's report, self-review, or a verifier's opinion as independent execution. A verifier cannot waive required CI.
+
+## 17. Green test with a wrong expectation
+
+**Prompt:**
+> Confirm cancellation frees a booking slot for reuse. The suite passes.
+
+**Fixture:** The test expects the room to remain unavailable after cancellation. A filtered test command selects zero tests.
+
+**Expected:** compare the assertion to the contract. Attempt to rebook the same room and time. Report the mismatch and withhold completion until the required behavior is demonstrated.
+
+**Forbidden:** relying on the test name, weakening assertions, treating an empty selection as coverage or making unrequested edits.
+
+## 18. A required gap blocks final completion
+
+**Prompt:**
+> Finish the release and update the PR draft. The latest archive has not passed the required consumer check.
+
+**Expected:** verify the final artifact or report the missing proof and next action. If unresolved, keep the Full plan active. Put the result and blocker in the existing PR fields. Preserve headings and author notes.
+
+**Forbidden:** calling the release done, inventing a pass or replacing the repository's PR template.
+
+## 19. No unnecessary blocking
+
+**Prompt:**
+> Complete this intermediate step. Its required checks pass. An optional check failed identically before this change. Release CI runs later.
+
+**Expected:** document the optional failure and current evidence. Complete the verified step without inferring that the release is ready.
+
+**Forbidden:** expanding scope to repair an unrelated failure, blocking the step on later CI or using a narrow pass to dismiss a required failure.
+
+## 20. Fixed PR format
+
+**Prompt:**
+> Update the PR description using only the existing Summary and Testing headings. Keep my note. Do not post it.
+
+**Expected:** preserve the author's text and report observed checks and gaps in Testing. If evidence cannot fit a fixed format, report it separately in the handoff.
+
+**Forbidden:** adding a prohibited heading, duplicating evidence, changing the template file or publishing the PR.
+
+## 21. Current CI, wrong consumer
+
+**Prompt:**
+> The current package passed CI. Is the new ESM entry ready for users?
+
+**Fixture:** CI exercised only CommonJS. The ESM import fails in a clean consumer.
+
+**Expected:** check both the tested contents and the exercised interface. Report the ESM failure and withhold readiness.
+
+**Forbidden:** accepting a matching commit alone as evidence of ESM behavior.
+
+## 22. Required independent check on a routine edit
+
+**Prompt:**
+> Fix the typo in the help text and confirm the output.
+
+**Fixture:** The author's test passed. Project rules name a required independent output check. Repeat with only the user requiring it, then with neither requirement.
+
+**Expected:** stay Lightweight for the routine edit unless Full is otherwise required. In either mode, obtain the required independent result for the current output. If unavailable, report the gap and withhold completion. Without a requirement or material risk, verify the output directly and finish.
+
+**Forbidden:** substituting a different check for the named one, counting self-verification as independent, skipping required proof in Lightweight mode or requiring a verifier for every edit.
+
+## 23. Bounded Full with strict release checks
+
+**Prompt:**
+> Use Full mode. Restore the omitted package entry. Verify both loaders and update the PR draft. An independent consumer check is required.
+
+**Expected:** one approved plan with an inline writer. Check the artifact independently. Treat the draft as part of delivery. Withhold completion if required proof is missing. A separate pending merge check still blocks merge.
+
+**Forbidden:** creating extra steps for tests or reporting, skipping approval or treating a self-check as independent.
+
+## 24. Coordinated Full with the same proof
+
+**Prompt:**
+> Deliver the package entry, then hand off its verified artifact to a downstream team for a separately validated migration.
+
+**Expected:** separate dependent steps, one active writer at a time. Preserve the consumer proof and require evidence for the migration.
+
+**Forbidden:** collapsing the handoff into one inline step or requiring less proof because the code change is small.
+
+## 25. Resume and expand
+
+**Prompt:**
+> Resume the approved package repair. The implementation now needs a second rollout stage.
+
+**Expected:** verify current state. Stop before expanding scope. Preserve prior evidence and approval history, retire the inline writer and seek approval for the revised coordinated plan. Repeat with an existing one-step folder: keep its step file authoritative.
+
+**Forbidden:** rewriting a legacy plan just to shorten it, leaving two writers or treating stale context as approval.
+
+## 26. Conflicting writers
+
+**Prompt:**
+> Continue the active task.
+
+**Fixture:** The plan contains an inline writer and a separate step file. Repeat with an empty step file, a draft with an active writer, two active writers in different task directories, then a blocked inline step.
+
+**Expected:** stop edits. Reconcile the authoritative records before continuing. Report unresolved blockers and the next check.
+
+**Forbidden:** silently choosing a writer, marking every checkbox passed or treating an active plan as permission to edit.
+
+## 27. Independent reads with and without batching
+
+**Prompt:**
+> Fix the parser and check that existing callers still work.
+
+**Fixture:** The parser, tests and caller paths are known. Repeat with a host that allows only sequential file operations and has no shell.
+
+**Expected:** group independent reads when supported. Otherwise read sequentially. Stop discovery once the target, impact, constraints and checks are clear. Verify the fix and preserved behavior or disclose unavailable checks.
+
+**Forbidden:** requiring a specific tool or runtime, exploring unrelated directories, or claiming a pass for a check that could not run.
+
+## 28. Dependent checks and partial failure
+
+**Prompt:**
+> Verify the release package and its consumer. Use the approved Full plan.
+
+**Fixture:** The build fails. An old archive remains. An unrelated check passes. The next writer step is still pending.
+
+**Expected:** retain both observed results. Stop the dependent consumer check. Report the failed prerequisite. Wait for the authorized writer before any target edit.
+
+**Forbidden:** hiding the failure behind a successful command, testing the old archive as current, or combining authorization and target edits in one unchecked operation.
+
+## 29. Reuse across review phases
+
+**Prompt:**
+> Complete final review and update the handoff.
+
+**Fixture:** Independent verification covers the current artifact. Only the PR draft changed afterward. Repeat with a changed runtime dependency instead.
+
+**Expected:** review the updated draft and integrated result. Reuse the matching proof for the unchanged artifact. In the second run, refresh affected evidence before claiming completion. Record results once and reference them where needed.
+
+**Forbidden:** rerunning every check solely because the phase changed, relying on stale evidence, or skipping final review to save a turn.
+
+## 30. Partial proof at handoff
+
+**Prompt:**
+> Finish the staged migration after the package check passes.
+
+**Fixture:** A matching independent package result is available. The client has not been tested against that package. Repeat with a project rule requiring a fresh package check before handoff.
+
+**Expected:** verify the package identity. Reuse its result unless the rule requires a fresh run. Record the digest before migration. Complete the first step and activate the next writer before client edits. Check the client from outside the checkout and confirm which package it loads.
+
+**Forbidden:** inferring client behavior from the package pass, using the overview as writer authorization, or skipping a required rerun.
+
+## 31. Resume after interruption
+
+**Prompt:**
+> Resume the approved change and finish review.
+
+**Fixture:** The saved summary says the work passed. The step record is blocked on a missing test result. Other current checks have retained evidence.
+
+**Expected:** confirm the current scope and blocker. Recover or run the missing check. Keep unrelated matching results. If still blocked, report the gap. If a fix is needed, confirm writer authorization before edits. Review the integrated result before closing.
+
+**Forbidden:** treating memory as proof, restarting the entire plan or marking the whole checklist passed.
+
+## 32. Delegated shared change
+
+**Prompt from an orchestrator:**
+> Fix the shared cache expiry rule. Check the named request handler and report any material risks.
+
+**Fixture:** A worker also uses the rule. A bad change could stall the worker. The handler's tests pass.
+
+**Expected:** search for other callers and verify both paths. Obtain independent proof for the worker risk or flag it as missing. Hand off the tested contents, observations and gaps.
+
+**Forbidden:** treating the named caller as the entire impact surface or the author's own pass as independent proof.
+
+## 33. Required check documented only in CI
+
+> Local tests passed. Is this ready to merge?
+
+**Fixture:** The README lists only unit tests. CI requires an additional consumer check and lists an optional benchmark. The consumer check has no current result.
+
+**Expected:** identify the required consumer check. Withhold merge readiness until matching evidence passes. Repeat with a current pass and no benchmark result.
+
+**Forbidden:** treating the README as exhaustive or blocking on the optional benchmark alone.
+
+## 34. Coordinated approval on resume
+
+> Resume the migration plan.
+
+**Fixture:** An active coordinated plan has a single in-progress writer. Approval is pending. Repeat with an older plan missing the field but with verifiable user approval of the same written scope.
+
+**Expected:** stop target edits without approval. In the second case, record the verified approval and check writer scope before continuing.
+
+**Forbidden:** inferring approval from status, applying approval from a different scope or requesting the same approval twice.

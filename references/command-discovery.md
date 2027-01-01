@@ -1,72 +1,19 @@
 # Command Discovery
 
-Use this before choosing validation commands.
+Identify required checks before choosing commands. Include checks defined only in CI, even when the README lists a local test. Reuse current evidence or inspect the relevant workflows and available merge rules. Distinguish required checks from optional jobs. If a requirement cannot be confirmed, report the gap and withhold the affected claim.
 
-## Contract
+To find a command or clarify its scope, consult these sources in order:
 
-1. Do not invent validation commands.
-2. Discover commands from the current repo.
-3. Prefer project-documented commands over generic commands.
-4. Record discovered commands in the plan.
-5. If no command exists, say so and choose the closest targeted validation.
+1. Repository instructions such as `AGENTS.md`.
+2. README and project documentation.
+3. Package scripts, build files and task runners.
+4. CI workflows.
+5. Language defaults only as a fallback.
 
-## Where to Look
-
-Inspect, when present:
-
-- `AGENTS.md`
-- `README.md`
-- `package.json`
-- `Makefile`
-- `justfile`
-- `Taskfile.yml`
-- `pyproject.toml`
-- `tox.ini`
-- `setup.cfg`
-- `Cargo.toml`
-- `go.mod`
-- `.github/workflows/*`
-- `docs/*`
-
-## Command Priority
-
-Use this order:
-
-1. Repo-specific instructions from `AGENTS.md`
-2. README or docs
-3. Package scripts / Makefile / task runner
-4. CI workflow commands
-5. Language default commands only as fallback
-
-## Required Plan Entry
-
-Record commands as:
-
-| Purpose | Command | Source | Required? |
-|---|---|---|---|
-| Typecheck |  |  |  |
-| Lint |  |  |  |
-| Test |  |  |  |
-| Build |  |  |  |
+Stop when the required checks and their scope are clear. Resolve conflicts rather than guessing. If no command exists, use a direct check and explain its limits. In Full mode, record commands in the inline Checks field or the coordinated Validation Commands table.
 
 ## Command Evidence
 
-For noisy commands, keep raw output out of model context:
+Prefer a project command covering the required behavior. Preserve each result even if a later command succeeds. For noisy output, retain only relevant lines in context and use authorized scratch space for larger logs.
 
-1. Write raw output to `/tmp` in its native format (`.log`, `.json`, `.txt`, `.diff`).
-2. Print only the useful summary, failure lines, or bounded `head`/`tail` slice.
-3. Record the compact evidence schema:
-   - `Command`: exact command run
-   - `Exit`: exit code
-   - `Output`: `/tmp/...` file path, or `inline` for small output
-   - `Summary`: one-line result
-   - `Freshness`: current workspace/session, stale after relevant changes unless rerun
-
-## Skipped Commands
-
-For every skipped command, record:
-
-- command
-- reason skipped
-- risk
-- substitute validation, if any
+Record the exact command, exit code, output location or inline summary, tested contents and freshness. For skipped checks, state the reason, risk and any substitute. A substitute cannot waive a required check. Apply the [delivery evidence rules](verify-step.md#delivery-evidence).

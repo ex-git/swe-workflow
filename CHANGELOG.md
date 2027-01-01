@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2027-01-01
+
+### Added
+- Document the earlier workflow comparisons, verification results and measured overhead in the README.
+
+### Fixed
+- Account for required checks defined only in CI. Keep optional jobs separate.
+- Record approval of coordinated plans before activation. Verify the approved scope on resume.
+- Point version changes to the current planning section.
+
+### Changed
+- Choose the next action from outstanding requirements and evidence gaps. Reuse matching results and record them once. Keep approval, verification and final review mandatory.
+- Use a single approved plan for bounded Full tasks. Keep separate steps for coordinated work and the same verification and review gates for both.
+- Require current evidence for the actual deliverable. In both modes, reuse matching CI or obtain a fresh independent check for material risk or when the user or project requires one.
+- Gate final completion on applicable requirements in both modes. Preserve existing PR templates and include verification results in requested handoffs.
+
 ## [1.14.0] - 2026-11-04
 
 ### Added
@@ -302,7 +318,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Templates: `plan-template.md`, `repo-map-template.md`,
   `context-template.md`.
 
-[Unreleased]: https://github.com/ex-git/swe-workflow/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/ex-git/swe-workflow/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/ex-git/swe-workflow/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/ex-git/swe-workflow/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/ex-git/swe-workflow/compare/v1.12.2...v1.13.0
 [1.12.2]: https://github.com/ex-git/swe-workflow/compare/v1.12.1...v1.12.2

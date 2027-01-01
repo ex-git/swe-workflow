@@ -226,7 +226,7 @@ const evaluationPrompts = read("examples/evaluation-prompts.md");
 const evaluationCases = [...evaluationPrompts.matchAll(/^## \d+\./gm)].length;
 const expectedBlocks = [...evaluationPrompts.matchAll(/^\*\*Expected:\*\*/gm)].length;
 const forbiddenBlocks = [...evaluationPrompts.matchAll(/^\*\*Forbidden:\*\*/gm)].length;
-if (evaluationCases < 14 || expectedBlocks !== evaluationCases || forbiddenBlocks !== evaluationCases) {
+if (evaluationCases < 32 || expectedBlocks !== evaluationCases || forbiddenBlocks !== evaluationCases) {
   fail(`evaluation matrix is incomplete: cases=${evaluationCases} expected=${expectedBlocks} forbidden=${forbiddenBlocks}`);
 } else {
   pass(`behavioral evaluation matrix has ${evaluationCases} expected/forbidden cases`);
@@ -240,6 +240,26 @@ for (const marker of [
   "## 12. Reuse existing implementation",
   "## 13. Shared behavior regression protection",
   "## 14. Avoid over-engineering",
+  "## 15. Verify the installed deliverable",
+  "## 16. Independent proof and stale CI",
+  "## 17. Green test with a wrong expectation",
+  "## 18. A required gap blocks final completion",
+  "## 19. No unnecessary blocking",
+  "## 20. Fixed PR format",
+  "## 21. Current CI, wrong consumer",
+  "## 22. Required independent check on a routine edit",
+  "## 23. Bounded Full",
+  "## 24. Coordinated Full",
+  "## 25. Resume and expand",
+  "## 26. Conflicting writers",
+  "## 27. Independent reads with and without batching",
+  "## 28. Dependent checks and partial failure",
+  "## 29. Reuse across review phases",
+  "## 30. Partial proof at handoff",
+  "## 31. Resume after interruption",
+  "## 32. Delegated shared change",
+  "## 33. Required check documented only in CI",
+  "## 34. Coordinated approval on resume",
   "Do not use word-count limits as a substitute for quality",
 ]) {
   if (!evaluationPrompts.includes(marker)) fail(`evaluation matrix is missing writing/quality case: ${marker}`);
@@ -268,6 +288,20 @@ if (!failures.some((failure) => failure.includes("writing contract marker"))) {
   pass("canonical and delegated contracts require STE-inspired writing and preserve exact formats");
 }
 
+const efficiencyMarkers = [
+  "Choose the next action",
+  "Batch independent reads and checks",
+  "work sequentially",
+  "Preserve each result and stop dependent work on failure",
+  "Stop discovery when",
+  "Reuse current evidence",
+];
+if ([skill, delegatedGuards].every((text) => efficiencyMarkers.every((marker) => text.includes(marker)))) {
+  pass("canonical and delegated guards cover efficient execution with sequential fallback");
+} else {
+  fail("execution guidance must cover safe batching, sequential fallback, stopping conditions and evidence reuse");
+}
+
 const codeQuality = read("references/code-quality.md");
 for (const [relativePath, content] of [
   ["SKILL.md", skill],
@@ -283,6 +317,33 @@ if (!failures.some((failure) => failure.includes("implementation-quality marker"
 }
 
 const verifyStep = read("references/verify-step.md");
+const delivery = verifyStep.split("## Delivery evidence")[1]?.split("\n## ")[0] ?? "";
+const finalReview = verifyStep.split("## Final review")[1] ?? "";
+if (!skill.includes("checkpoints, not a script") ||
+    !skill.includes("Load a reference only") ||
+    !delivery.includes("Refresh only the affected evidence") ||
+    !delivery.includes("explicitly requires a fresh run") ||
+    !verifyStep.includes("Record each result once")) {
+  fail("execution must follow evidence gaps without skipping required reruns or duplicating records");
+} else {
+  pass("evidence guides actions, reference loading and selective rechecks");
+}
+if (!skill.includes("current evidence") ||
+    !skill.includes("In both modes, obtain independent proof for material risk or when the user or project requires it") ||
+    !skill.includes("Your own checks do not count as independent") ||
+    !delivery.includes("zero tests") ||
+    !delivery.includes("Check assertions against the requirement") ||
+    !delivery.includes("fresh read-only verifier") ||
+    !delivery.includes("same contents and behavior") ||
+    !delivery.includes("ran any explicitly required check") ||
+    !delegatedGuards.includes("search for affected callers") ||
+    !delegatedGuards.includes("obtain independent proof") ||
+    !delegatedGuards.includes("tested revision or artifact")) {
+  fail("delivery guidance must cover current evidence, direct checks and independent verification");
+} else {
+  pass("delivery guidance covers current evidence, direct checks and independent verification");
+}
+
 for (const marker of [
   "lead with the answer or outcome",
   "what changed, what was checked, validation results",
@@ -316,7 +377,7 @@ if (!failures.some((failure) => failure.includes("Git state-changing command")))
 const clarification = read("references/require-clarification.md");
 if (!clarification.includes("find plans -mindepth 2 -maxdepth 2 -name plan.md")) {
   fail("clarification workflow does not scan canonical nested plan directories");
-} else if (!clarification.includes("plans/*/steps/*.md")) {
+} else if (!clarification.includes("^> Step status:") || !clarification.includes("find plans -mindepth 3 -maxdepth 3 -path '*/steps/step-*.md'")) {
   fail("clarification workflow does not inspect authoritative step statuses");
 } else {
   pass("active-plan discovery uses canonical nested plans and step statuses");
@@ -330,6 +391,22 @@ if (!persistence.includes("only a successful global reflection sets plan-level `
   fail("global reflection does not route file changes through an authorized fix step");
 } else {
   pass("plan completion and reflection fix routing are consistent");
+}
+
+const addendum = "examples/pr-review-addendum.md";
+if (!skill.includes("verify-step.md#final-review") ||
+    !reflection.includes("verify-step.md#final-review") ||
+    !finalReview.includes("starting worktree") ||
+    !finalReview.includes("do not call the task done") ||
+    !persistence.includes("unmet required step checks") ||
+    !persistence.includes("Check off only items that passed")) {
+  fail("both modes must gate completion on the applicable review requirements");
+} else if (!markdownFiles.includes(addendum) ||
+           !verifyStep.includes(`(../${addendum})`) ||
+           !read(addendum).includes("Preserve the repository's template")) {
+  fail("PR evidence must supplement the existing template");
+} else {
+  pass("final review and supplemental PR evidence are linked to the completion gate");
 }
 
 const routingFiles = ["SKILL.md", "AGENTS.md", "README.md"];
@@ -349,6 +426,24 @@ if (!skill.includes("read-only reviews or discovery—even when many files must 
 }
 
 const agentsInstructions = read("AGENTS.md");
+const compactPath = "references/compact-plan.md";
+const compact = markdownFiles.includes(compactPath) ? read(compactPath) : "";
+const inlineStatus = "> Step status:";
+if (!skill.includes(compactPath) || !skill.includes(inlineStatus) ||
+    !agentsInstructions.includes(inlineStatus) ||
+    !compact.includes("> Status: DRAFT") || !compact.includes(inlineStatus + " PENDING") ||
+    !compact.includes("## Open Questions\nNone.") || !compact.includes("Approval:") ||
+    !compact.includes("Evidence:") || !compact.includes("before activation") ||
+    !compact.includes("global-reflection.md")) {
+  fail("bounded Full needs an approved single-plan writer, evidence and final review");
+} else if (!read("references/resume-workflow.md").includes(inlineStatus) ||
+           !persistence.includes(inlineStatus) || !persistence.includes("mixed layouts") ||
+           !reflection.includes("inline step")) {
+  fail("both Full layouts must support discovery, conflict handling and completion");
+} else {
+  pass("bounded and coordinated Full plans share the writer and review gates");
+}
+
 if (!agentsInstructions.includes("## Delegated Mode Exemption") || !agentsInstructions.includes("Skip the user-facing triage block")) {
   fail("AGENTS.md does not exempt focused delegated agents from user-facing triage");
 } else {
@@ -378,7 +473,35 @@ for (const forbidden of [
 ]) {
   if (ceremonyText.includes(forbidden)) fail(`obsolete routing/ceremony instruction remains: ${forbidden}`);
 }
-if (!read("references/create-plan.md").includes("sole routine pre-execution approval")) {
+const discovery = read("references/command-discovery.md");
+if (![skill, delegatedGuards].every(text => text.includes("applicable CI requirements")) ||
+    !discovery.includes("checks defined only in CI") || !discovery.includes("optional jobs")) {
+  fail("check discovery must account for CI-only requirements without making optional jobs mandatory");
+} else {
+  pass("check discovery distinguishes required CI checks from optional jobs");
+}
+
+const planning = read("references/create-plan.md");
+const resume = read("references/resume-workflow.md");
+if (!/^> Approval: Pending$/m.test(read("references/task-overview-template.md")) ||
+    ![read(populatedPlan), compactExample].every(text => /^> Approval: User approved .+$/m.test(text)) ||
+    !planning.includes("> Approval: Pending") ||
+    !/^- \*\*Start:\*\* .*Record that approval in `plan\.md` before activation/m.test(persistence) ||
+    !/^\d+\. .*`> Approval:`.*`ACTIVE` is not proof of approval/m.test(resume) ||
+    !evaluationPrompts.includes("records user approval of the current written scope")) {
+  fail("coordinated plans must record approval before activation and verify it on resume");
+} else {
+  pass("coordinated templates, examples and handoffs preserve explicit approval");
+}
+
+if (!agentsInstructions.includes("references/create-plan.md#establish-the-scope") ||
+    !/^## Establish the scope$/m.test(planning)) {
+  fail("AGENTS.md must link version changes to the current planning section");
+} else {
+  pass("the version guidance points to an existing planning section");
+}
+
+if (!planning.includes("sole routine pre-execution approval")) {
   fail("planning does not define a single routine approval gate");
 } else if (!failures.some((failure) => failure.includes("obsolete routing/ceremony"))) {
   pass("clarification, step sizing, and approval guidance are bounded");

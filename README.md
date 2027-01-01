@@ -6,28 +6,20 @@ A lightweight, structured Software Engineering Workflow (SWE workflow) for AI co
 
 ## What It Does
 
-Enforces visible workflow selection plus a disciplined process for any coding task complex enough to warrant it:
+Use evidence to choose the next action. Resolve a material unknown, advance the authorized change, satisfy a requirement or save state needed for the next step. If an action does none of these, skip it.
 
-1. **Triage** — choose `Lightweight` or `Full` before target-file edits
-2. **Discover/clarify** — inspect first; ask only decision-critical questions evidence cannot answer
-3. **Plan** — persist Full work as ordered, independently verifiable steps
-4. **Execute** — keep one active writer step while allowing independent read-only investigation/validation
-5. **Verify** — re-read, test, review diff (single gate)
-6. **Reflect** — catch complexity before it compounds
+The phases are checkpoints, not a fixed sequence of tool calls. Load detailed guidance only when needed. An existing result can satisfy a check, but it cannot authorize an edit or replace final review.
 
-Every reference file front-loads a **Contract block** (first 5-10 rules) so even low-thinking agents absorb the critical gates.
+Full mode always requires plan approval, one authorized writer and final review. The layout depends on coordination, not the number of checks:
 
-In Full workflow mode, task state lives in `plans/<YYYY-MM-DD>-<slug>/plan.md` plus individual step files at `steps/step-N.md` plus `plans/context.md`.
+- **One bounded outcome:** use a [single plan](references/compact-plan.md) with an inline step. A package repair, its consumer checks and its review notes can share one scope.
+- **Dependent outcomes, staged rollout or durable handoff:** use [separate steps](references/create-plan.md). For example, ship a compatible package before migrating downstream callers.
+
+Both use `plans/<YYYY-MM-DD>-<slug>/plan.md`. Only coordinated plans add `steps/step-N.md`. Resume existing plans in their original format. A session snapshot in `plans/context.md` is not edit authorization.
 
 ## Why
 
-Without structure, coding agents tend to:
-- Jump straight to code without understanding the request
-- Make sweeping changes that break unrelated code
-- Skip testing and self-review
-- Lose context across sessions
-
-This workflow addresses all of that with a single skill, mandatory mode declaration, and persistent plan files when needed. See [`SKILL.md`](SKILL.md) for the full agent-facing specification.
+A passing test suite can miss a broken package or a rule copied into two callers. The workflow asks the agent to show what it tested, what still works and what remains unverified. See the [benchmark results](#benchmark-results) for measured trade-offs and [`SKILL.md`](SKILL.md) for the agent instructions.
 
 ## Expected Agent Behavior
 
@@ -99,9 +91,10 @@ cp -r swe-workflow ~/.gemini/skills/
 ```
 swe-workflow/
 ├── SKILL.md                     # Agent-facing entry point (mandatory router/contract)
-├── references/                  # Supplementary detail for each workflow phase
-│   ├── task-overview-template.md # Task overview skeleton — copy to plan.md verbatim
-│   ├── step-template.md         # Per-step file skeleton — copy to steps/step-N.md verbatim
+├── references/                  # Guidance loaded as needed
+│   ├── compact-plan.md           # Bounded Full template and status rules
+│   ├── task-overview-template.md # Coordinated overview template
+│   ├── step-template.md         # Coordinated step template
 │   ├── code-quality.md          # Reusable code quality bar
 │   ├── delegated-guards.md      # Standalone guards for child agents in multi-agent setups
 │   ├── checkpoint.md            # Reflect on changes + dump context before pause
@@ -112,10 +105,11 @@ swe-workflow/
 │   ├── create-plan.md
 │   ├── resume-workflow.md
 │   ├── execute-step.md
-│   ├── verify-step.md           # Includes Definition of Done
+│   ├── verify-step.md           # Evidence, step completion and final review
 │   ├── persist-plan.md
 │   └── global-reflection.md
 ├── examples/                    # Worked examples and behavioral evaluation cases
+│   ├── pr-review-addendum.md    # Optional evidence for individual PRs
 │   ├── evaluation-prompts.md    # Expected/forbidden behavior matrix
 │   └── plan-example.md          # Current vertical-slice plan example
 ├── scripts/
@@ -139,6 +133,47 @@ Recommended setup:
 4. Test the setup with [`examples/evaluation-prompts.md`](examples/evaluation-prompts.md).
 
 Keep `SKILL.md` small. Put project-specific rules in the target repo's `AGENTS.md`, not in this skill.
+
+## Execution efficiency
+
+Group independent reads and checks when the available tools support it. Otherwise work sequentially. For example, read a parser and its tests together, but wait for a successful build before testing its output. An existing project command or short script can handle predictable steps if it preserves each result.
+
+If only the PR text changed, review it against the recorded result for the unchanged package. If a runtime dependency changed, refresh the affected proof. If the next step migrates a client, verify the client separately against that package after the handoff and writer transition.
+
+## Delivery evidence
+
+Both modes use the [final review](references/verify-step.md#final-review). Check the actual deliverable, not just a proxy. A passing source test cannot establish that an installed package works. For material risk or an explicit user or project requirement, reuse matching independent CI or obtain a fresh independent check. Your own tests cannot replace it. Report missing proof instead of declaring completion.
+
+For requested PR drafts, put observed results and limitations in the existing sections. The [optional addendum](examples/pr-review-addendum.md) supplements a description, not the repository template. The skill does not enforce CI or authorize publishing.
+
+## Benchmark results
+
+Two small pilots used hosted GPT-6 Luna and GPT-6.2 Sol. They tested an earlier evidence-driven candidate (package SHA-256 prefix `dd0e6f98`), **not v1.15.0**. Each model ran each task twice per setup.
+
+### With and without the skill
+
+In a 24-session booking and pricing study, we changed one business rule at a single site and checked every affected caller. We also introduced two faults in one caller, one at a time, to see whether the new tests caught both.
+
+| Result | No skill | Earlier candidate | Experimental guidance |
+|---|---:|---:|---:|
+| Working code and passing local tests | 8/8 | 8/8 | 7/8 |
+| Independent smoke check passed on final code | 8/8 | 8/8 | 7/8 |
+| One rule edit reached all applicable callers | 6/8 | 6/8 | 6/8 |
+| Tests caught both faults | 3/8 | 4/8 | 5/8 |
+| Both maintenance checks passed on the same change | 3/8 | 4/8 | 4/8 |
+| Mean seconds to final reply | 47.78 | 79.17 | 90.36 |
+| Output tokens across eight sessions | 15,009 | 25,033 | 28,363 |
+
+On these tasks, the skill took longer without a consistent quality gain. Times include scripted approvals for the skill groups and one experimental run that stopped before delivery. Extra guidance on shared rules missed the 7/8 combined target: Sol passed 4/4 and Luna 0/4.
+
+### What targeted feedback changed
+
+All 32 sessions used the earlier candidate on JavaScript and Python permission and shipping tasks. All implementations passed the behavior and independent smoke checks. The difference was in the regression tests.
+
+- **Smoke results only:** 16 suites caught 81 of 96 injected faults. Mean time was 79.51 seconds.
+- **Smoke results plus optional advice:** 16 suites caught 82 faults before advice and 89 afterward. Mean time was 80.21 seconds. Luna improved from 34/48 to 41/48. Sol already caught 48/48.
+
+All seven gains were in the categories named by the advice. The study did not test whether a general reminder would work as well. The project-specific check is not part of the skill.
 
 ## Verification
 
