@@ -50,7 +50,7 @@ Delegated agents follow `SKILL.md` Behavioral Guards, stay in scope, report evid
 Before any mutation of task target files in Full workflow mode:
 
 1. A plan directory must exist under `plans/<YYYY-MM-DD>-<slug>/`
-2. Exactly one writer step file must be marked `IN_PROGRESS`
+2. An approved `ACTIVE` plan must have the only writer in the worktree: `> Step status: IN_PROGRESS` in `plan.md` or `> Status: IN_PROGRESS` in one separate step file, never both.
 3. The intended edit must map to that step's scope
 
 Read-only discovery and workflow-bookkeeping updates (`plans/context.md`, `plans/*/plan.md`, `plans/*/steps/*.md`) are allowed before this gate is satisfied.
@@ -63,15 +63,15 @@ All plans live in subdirectories for better organization and smaller-model effic
 plans/
 ├── context.md                           # Optional session state (overwritten each pause)
 └── <YYYY-MM-DD>-<slug>/                # One directory per task
-     ├── plan.md                         # Task overview, design decisions, working set
-     └── steps/
+     ├── plan.md                         # Inline step or coordinated overview
+     └── steps/                          # Coordinated plans only
           ├── step-1.md                  # Step 1: focused, self-contained
           ├── step-2.md                  # Step 2: ...
           └── step-N.md                 # Step N: ...
 ```
 
 - Date-prefixed slugs (`YYYY-MM-DD-<name>`) ensure chronological file sorting
-- One file per step eliminates context noise from unrelated steps
+- Use one inline step for a bounded outcome. Use separate steps for dependent outcomes, staged rollouts or durable handoffs. Keep existing layouts.
 - Plan discovery uses filesystem scans of plan directories and step statuses
 
 ## Change Discipline
@@ -89,7 +89,7 @@ plans/
 ## Known Pitfalls
 
 - **SKILL.md YAML front-matter.** The `description` field (and any other scalar) must not contain bare `: ` (colon-space) sequences in plain, unquoted form — YAML parses `: ` as a map-key separator and loaders will raise `mapping values are not allowed in this context`. This is easy to hit because the description often quotes the triage labels (`Workflow mode: ...`, `Plan needed: ...`). Wrap any description that mentions `: ` in a folded block scalar (`>-`) or a double-/single-quoted string. After editing, validate by parsing the front-matter, e.g. `awk '/^---$/{c++;if(c==1)next;if(c==2)exit}c==1' SKILL.md | ruby -ryaml -e 'YAML.safe_load($stdin.read); puts "OK"'`.
-- **Version bumps drift across files.** The canonical version lives in three places: `SKILL.md` front-matter `metadata.version`, `package.json` `version`, and the top `CHANGELOG.md` entry. Any bump plan must grep for the current version string and touch every hit. See `references/create-plan.md` ⨟ Common Scope Traps.
+- **Version bumps drift across files.** The canonical version lives in three places: `SKILL.md` front-matter `metadata.version`, `package.json` `version`, and the top `CHANGELOG.md` entry. Any bump plan must grep for the current version string and touch every hit. See [Establish the scope](references/create-plan.md#establish-the-scope).
 
 ## Skill Bloat Control
 

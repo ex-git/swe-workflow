@@ -20,6 +20,7 @@ plans/2026-04-28-add-email-validation/
 # Plan: Add email validation to user registration
 
 > Status: ACTIVE
+> Approval: User approved the written registration form and API validation plan on 2026-04-28.
 > Created: 2026-04-28
 > Last Updated: 2026-04-28
 
