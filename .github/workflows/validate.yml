@@ -1,0 +1,36 @@
+name: Validate skill
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate source
+        run: npm test
+      - name: Compare and validate the extracted package
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/expected"
+          git archive HEAD -- package.json SKILL.md README.md AGENTS.md CHANGELOG.md LICENSE \
+            references examples scripts | tar -x -C "$work/expected"
+          archive=$(npm pack --ignore-scripts --silent --pack-destination "$work")
+          tar -xzf "$work/$archive" -C "$work"
+          diff -r "$work/expected" "$work/package"
+          cd "$work/package"
+          npm test
